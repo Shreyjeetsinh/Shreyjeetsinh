@@ -1,10 +1,8 @@
-# Shreyjeetsinh Dodiya
-
-**I build AI SaaS MVPs, AI agents and the backends behind them.**
+<p><img src="./assets/hero.svg" width="100%" alt="Shreyjeetsinh Dodiya. AI SaaS MVPs, AI agents and the backends behind them."></p>
 
 Full-stack software engineer in Ahmedabad, India. I help founders and small teams get from a product idea to a working first version that people can sign up for and use. My background is in C#, ASP.NET Core and SQL Server, so I can also add AI features to a product that already runs on .NET.
 
-**[Hire me on Upwork](https://www.upwork.com/freelancers/~0174fc6747ced24bc1)** · **[LinkedIn](https://in.linkedin.com/in/shreyjeetsinh)** · **[Pact Integration](https://pactintegration.com/)**
+**[Hire me on Upwork](https://www.upwork.com/freelancers/~0174fc6747ced24bc1)** &emsp; **[LinkedIn](https://in.linkedin.com/in/shreyjeetsinh)** &emsp; **[Pact Integration](https://pactintegration.com/)**
 
 ## What I can build for you
 
@@ -16,9 +14,12 @@ Full-stack software engineer in Ahmedabad, India. I help founders and small team
 
 ## Featured work
 
-### [LuxeWardrobe](https://github.com/Shreyjeetsinh/LuxeWardrobe)
+<p>
+<a href="https://github.com/Shreyjeetsinh/LuxeWardrobe"><img src="./assets/luxewardrobe.svg" width="410" alt="LuxeWardrobe: an online clothing store with stock, checkout and a full admin area"></a>
+<a href="https://github.com/Shreyjeetsinh/Ni_Rog_Clinic"><img src="./assets/ni-rog-clinic.svg" width="410" alt="Ni-Rog Clinic: a clinic system with logins for admins, doctors and patients"></a>
+</p>
 
-An online clothing store with a full admin area, rebuilt from a static site into a database-backed application.
+**[LuxeWardrobe](https://github.com/Shreyjeetsinh/LuxeWardrobe)** started as a static site and is now a database-backed application.
 
 - Stock tracked by size, with prices and stock checked again on the server at checkout
 - Cart, promo codes, order tracking, and product and order management
@@ -27,9 +28,7 @@ An online clothing store with a full admin area, rebuilt from a static site into
 
 `C#` `ASP.NET MVC 5` `Entity Framework 6` `SQL Server` `Azure` `GitHub Actions`
 
-### [Ni-Rog Clinic](https://github.com/Shreyjeetsinh/Ni_Rog_Clinic)
-
-A clinic management system with separate logins for admins, doctors and patients. It covers appointment booking and approval, patient history, staff management and bills.
+**[Ni-Rog Clinic](https://github.com/Shreyjeetsinh/Ni_Rog_Clinic)** covers appointment booking and approval, patient history, staff management and bills.
 
 `C#` `ASP.NET Web Forms` `SQL Server`
 
