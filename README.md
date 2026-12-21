@@ -14,6 +14,17 @@ Full-stack software engineer in Ahmedabad, India. I help founders and small team
 
 ## Featured work
 
+### [AI & Data Lab](https://github.com/Shreyjeetsinh/AI-Data-Lab)
+
+A demo app with ten AI and data science tools, each with its own API, sample data and browser view.
+
+- Document search that shows the source of each answer, and research briefs with checked citations
+- An order assistant that asks for confirmation before it requests a return
+- Sales forecasting, churn scoring, customer segments and A/B test analysis
+- Automated tests and a Docker build through GitHub Actions
+
+`Python` `FastAPI` `scikit-learn` `SQLite` `Docker` `GitHub Actions`
+
 <p>
 <a href="https://github.com/Shreyjeetsinh/LuxeWardrobe"><img src="./assets/luxewardrobe.svg" width="410" alt="LuxeWardrobe: an online clothing store with stock, checkout and a full admin area"></a>
 <a href="https://github.com/Shreyjeetsinh/Ni_Rog_Clinic"><img src="./assets/ni-rog-clinic.svg" width="410" alt="Ni-Rog Clinic: a clinic system with logins for admins, doctors and patients"></a>
