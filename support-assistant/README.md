@@ -33,7 +33,7 @@ npm test
 
 `npm run build:page` packs the same screens and the same answer code into one file, `page/dist/index.html`. It opens anywhere, with no server and no key.
 
-- Answers are quoted from the guides. If the page is opened as a Claude artifact by someone signed in to Claude, they can let Claude write the answers through their own account. The same checks apply.
+- Answers are quoted from the guides. If the page is opened as a Claude artifact by its owner, they can let Claude write the answers through their own account. Visitors from outside get the quoted answers. The same checks apply.
 - Everything runs in the browser, permission checks included. That is fine for made-up data and never for real accounts, which need the server version.
 
 ### Settings for the server version
