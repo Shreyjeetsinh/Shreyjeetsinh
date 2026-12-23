@@ -33,7 +33,7 @@ npm test
 | --- | --- |
 | `AI_GATEWAY_API_KEY` | Turns on AI-written answers outside Vercel. On Vercel the deployment signs in by itself. |
 | `AI_MODEL` | Any model on Vercel AI Gateway. Defaults to `anthropic/claude-haiku-5.5`. |
-| `SESSION_SECRET` | Signs the session cookie. Set it in production. |
+| `SESSION_SECRET` | Signs the session cookie. The demo runs without it. A real product must set it. |
 
 ## What a live product would change
 

@@ -4,7 +4,11 @@ import { findUser, users, type User } from "./users";
 
 export const SESSION_COOKIE = "lintel_demo_user";
 
-const secret = process.env.SESSION_SECRET ?? randomBytes(32).toString("hex");
+/**
+ * Set SESSION_SECRET in any real product. Without it, the demo falls back to the deployment id, so that all
+ * server instances agree. That id isn't secret, but anyone may pick any sample user here anyway.
+ */
+const secret = process.env.SESSION_SECRET || process.env.VERCEL_DEPLOYMENT_ID || randomBytes(32).toString("hex");
 
 const signature = (id: string) => createHmac("sha256", secret).update(id).digest("base64url");
 
