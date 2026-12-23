@@ -1,7 +1,6 @@
-import type { LanguageModel } from "ai";
 import { accountApi, NotAllowed, otherCompanies, ownNames } from "./accounts";
-import { writeDraft, type Draft } from "./ai";
 import { findSection, sectionText, type SectionRef } from "./articles";
+import type { Draft, DraftWriter } from "./draft";
 import { search, terms, type Hit } from "./search";
 import { classify } from "./topics";
 import type { Block, Reply, Source } from "./types";
@@ -134,9 +133,10 @@ const MIN_COVERAGE = 0.62;
 
 const isFollowUp = (q: string) => terms(q).length <= 2 && /\b(it|that|this|them|one|undo|instead|then|and|what about)\b/i.test(q);
 
-export type AskOptions = { previous?: string; aiPaused?: boolean; model?: LanguageModel };
+/** Without `write`, or if it returns nothing, answers are quoted from the guides. */
+export type AskOptions = { previous?: string; write?: DraftWriter };
 
-export async function ask(question: string, user: User, { previous, aiPaused, model }: AskOptions = {}): Promise<Reply> {
+export async function ask(question: string, user: User, { previous, write }: AskOptions = {}): Promise<Reply> {
   const q = question.trim();
   if (/^(hi|hello|hey|good (morning|afternoon|evening))\b[\s!.,]*(there)?[\s!.]*$/i.test(q)) return chat(`Hello ${user.name.split(" ")[0]}. Ask me how to do something in Lintel, or about your own account.`);
   if (/^(thanks|thank you|thx|great|perfect|ok|okay|got it)\b[\s\w!.,]{0,20}$/i.test(q)) return chat("You're welcome. Ask me anything else about Lintel.");
@@ -161,8 +161,8 @@ export async function ask(question: string, user: User, { previous, aiPaused, mo
   let usage: Reply["usage"];
   let rejectedDraft: string | undefined;
 
-  if (!aiPaused) {
-    const written = await writeDraft(q, followUp, hits, model);
+  if (write) {
+    const written = await write(q, followUp, hits);
     if (written) {
       usage = written.usage;
       const { draft } = written;

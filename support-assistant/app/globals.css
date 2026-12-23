@@ -22,7 +22,7 @@
   button { cursor: pointer; }
   button:disabled { cursor: default; }
   :focus-visible { outline: 2px solid var(--color-door); outline-offset: 2px; }
-  :target { background: var(--color-tag); box-shadow: 0 0 0 12px var(--color-tag); border-radius: 2px; }
+  :target, .found { background: var(--color-tag); box-shadow: 0 0 0 12px var(--color-tag); border-radius: 2px; }
 }
 
 /* A key tag: pointed at the ring end, with a punched hole. Every answer hangs its source on one. */

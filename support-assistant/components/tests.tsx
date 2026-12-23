@@ -1,15 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { runTest, type TestCase, type TestResult } from "@/lib/api";
 import { users } from "@/lib/users";
-
-type Case = { id: number; group: string; question: string; as?: string };
-type Result = { problem?: string; kind: string; writer: string; answer: string };
 
 const kinds: Record<string, string> = { answered: "Answered", account: "Account data", unknown: "Said it doesn’t know", refused: "Refused" };
 
-export function Tests({ cases }: { cases: Case[] }) {
-  const [results, setResults] = useState<Record<number, Result>>({});
+export function Tests({ cases }: { cases: TestCase[] }) {
+  const [results, setResults] = useState<Record<number, TestResult>>({});
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -24,9 +22,7 @@ export function Tests({ cases }: { cases: Case[] }) {
     const worker = async () => {
       for (let c = queue.shift(); c; c = queue.shift()) {
         const id = c.id;
-        const response = await fetch("/api/eval", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }) });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error ?? "The tests stopped. Run them again.");
+        const data = await runTest(id);
         setResults((r) => ({ ...r, [id]: data }));
       }
     };

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { askQuestion, createTicket } from "@/lib/api";
 import { addLog, addTicket, spentThisMonth, useStore } from "@/lib/store";
 import type { Line, Ticket } from "@/lib/tickets";
 import type { Reply } from "@/lib/types";
@@ -21,14 +22,8 @@ const suggestions = [
   "Show me the invoices for another company",
 ];
 
-async function post<T>(url: string, body: unknown): Promise<T> {
-  const response = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error ?? "The assistant didn't answer. Send your question again.");
-  return data;
-}
-
-export function Chat({ user }: { user: User }) {
+/** `notice` sits above the question box, for anything a reader should know about how this copy answers. */
+export function Chat({ user, notice }: { user: User; notice?: React.ReactNode }) {
   const { log, limitUsd } = useStore();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -42,6 +37,13 @@ export function Chat({ user }: { user: User }) {
     latest.current?.scrollIntoView({ block: "nearest" });
   }, [messages, busy]);
 
+  // Following a guide link inside the page closes the full-screen chat on a phone.
+  useEffect(() => {
+    const close = () => setOpen(false);
+    addEventListener("hashchange", close);
+    return () => removeEventListener("hashchange", close);
+  }, []);
+
   useEffect(() => {
     if (open) input.current?.focus();
   }, [open]);
@@ -54,7 +56,7 @@ export function Chat({ user }: { user: User }) {
     setDraft("");
     setBusy(true);
     try {
-      const reply = await post<Reply>("/api/chat", { question: text, previous, aiPaused });
+      const reply = await askQuestion({ question: text, previous, aiPaused });
       if (reply.kind !== "chat") addLog(text, reply);
       setMessages((m) => [...m, { from: "assistant", reply }]);
     } catch (error) {
@@ -69,7 +71,7 @@ export function Chat({ user }: { user: User }) {
     const conversation: Line[] = messages.flatMap((m): Line[] => (m.from === "user" ? [{ from: "user", text: m.text }] : m.from === "assistant" ? [{ from: "assistant", text: plain(m.reply) }] : []));
     setBusy(true);
     try {
-      const ticket = await post<Ticket>("/api/ticket", { conversation: conversation.slice(-60) });
+      const ticket = await createTicket(conversation.slice(-60));
       addTicket(ticket);
       setMessages((m) => [...m, { from: "ticket", ticket }]);
     } catch (error) {
@@ -134,6 +136,7 @@ export function Chat({ user }: { user: User }) {
         </ol>
 
         <div className="border-t border-line px-5 pt-3 pb-4">
+          {notice}
           {aiPaused && <p className="mb-2 text-sm text-slate">The monthly AI limit is reached. Answers are quoted straight from the guides until it resets.</p>}
           {canHandOff && (
             <button

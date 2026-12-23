@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
+import { guideLink } from "@/lib/api";
 import { costUsd, estimate, models, type ModelId } from "@/lib/pricing";
 import { clearLog, sampleLog, setLimit, spentThisMonth, startOfDay, useStore, type LogEntry } from "@/lib/store";
 
@@ -89,7 +90,8 @@ function CostEstimate() {
 
 const noop = () => () => {};
 
-export function Admin() {
+/** `limitNote` replaces the explanation under the monthly limit. */
+export function Admin({ limitNote }: { limitNote?: string }) {
   const { log, tickets, limitUsd } = useStore();
   const ready = useSyncExternalStore(noop, () => true, () => false);
   const [withSample, setWithSample] = useState(true);
@@ -119,7 +121,7 @@ export function Admin() {
           <section className="mt-8">
             <h2 className="text-lg font-bold">Last 14 days and today</h2>
             <p className="mt-1">
-              {entries.length} questions. The assistant handled {handled} ({Math.round((handled / entries.length) * 100)}%) and passed on {missed.length}. AI cost {usd(cost)}{withSample ? ", mostly estimated for the made-up questions" : ""}.
+              {entries.length} questions. The assistant handled {handled} ({Math.round((handled / entries.length) * 100)}%) and passed on {missed.length}. AI cost {usd(cost)}{withSample ? ", which includes an estimate for the made-up questions" : ""}.
             </p>
             <DailyChart entries={entries} now={now} />
           </section>
@@ -141,7 +143,7 @@ export function Admin() {
               <ul className="mt-2 divide-y divide-line border-y border-line bg-white">
                 {count(entries.filter((e) => e.kind !== "unknown")).slice(0, 7).map((r) => (
                   <li key={r.question} className="flex justify-between gap-4 px-4 py-2.5">
-                    {r.source ? <a href={`/help/${r.source}`} className="min-w-0 break-words hover:underline">{r.question}</a> : <span className="min-w-0 break-words">{r.question}</span>}
+                    {r.source ? <a {...guideLink(r.source)} className="min-w-0 break-words hover:underline">{r.question}</a> : <span className="min-w-0 break-words">{r.question}</span>}
                     <span className="font-semibold">{r.n}</span>
                   </li>
                 ))}
@@ -161,7 +163,7 @@ export function Admin() {
             </label>
             <p className="mt-3">Your questions this month have cost {usd(spent)}.</p>
             <p className="mt-1 text-sm text-slate">
-              {spent >= limitUsd ? "The limit is reached, so the assistant now quotes the guides word for word, which costs nothing." : "At the limit the assistant keeps working by quoting the guides word for word, which costs nothing. Set it to 0 to try that."}
+              {limitNote ? limitNote : spent >= limitUsd ? "The limit is reached, so the assistant now quotes the guides word for word, which costs nothing." : "At the limit the assistant keeps working by quoting the guides word for word, which costs nothing. Set it to 0 to try that."}
             </p>
           </div>
           <CostEstimate />

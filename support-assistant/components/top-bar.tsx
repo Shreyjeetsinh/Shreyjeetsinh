@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTransition } from "react";
+import { switchUser } from "@/lib/api";
 import { users } from "@/lib/users";
 
 const pages = [
@@ -19,9 +20,9 @@ export function TopBar({ userId }: { userId: string }) {
 
   const current = pages.findLast((p) => (p.href === "/" ? path === "/" : path.startsWith(p.href)))?.href;
 
-  const switchUser = (id: string) =>
+  const change = (id: string) =>
     start(async () => {
-      await fetch("/api/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }) });
+      await switchUser(id);
       router.refresh();
     });
 
@@ -41,7 +42,7 @@ export function TopBar({ userId }: { userId: string }) {
           <select
             value={userId}
             disabled={pending}
-            onChange={(e) => switchUser(e.target.value)}
+            onChange={(e) => change(e.target.value)}
             className="max-w-52 md:max-w-80 rounded border border-white/40 bg-door-deep px-2 py-1 font-medium focus-visible:outline-white"
           >
             {users.map((u) => (

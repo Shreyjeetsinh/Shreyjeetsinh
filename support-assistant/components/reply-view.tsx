@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { guideLink } from "@/lib/api";
 import type { Block, Reply, Source } from "@/lib/types";
 
 export function Blocks({ blocks }: { blocks: Block[] }) {
@@ -30,9 +31,8 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
   );
 }
 
-/** Guide links open in a new tab so the conversation stays where it is. */
 function GuideLink({ to, children }: { to: string; children: React.ReactNode }) {
-  return <a href={`/help/${to}`} target="_blank" rel="noopener" className="font-medium text-door underline underline-offset-2">{children}</a>;
+  return <a {...guideLink(to)} className="font-medium text-door underline underline-offset-2">{children}</a>;
 }
 
 function SourceTag({ source, showQuote }: { source: Source; showQuote: boolean }) {
