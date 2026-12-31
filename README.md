@@ -1,6 +1,6 @@
 <p>
 <picture>
-<source media="(max-width: 600px)" srcset="./assets/banner-phone.svg">
+<source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/Shreyjeetsinh/Shreyjeetsinh/main/assets/banner-phone.svg">
 <img src="./assets/banner.svg" width="100%" alt="Shreyjeetsinh Dodiya. AI automation, agents and SaaS products. AI drafts the work, you approve it.">
 </picture>
 </p>
