@@ -2,6 +2,10 @@
 
 A stamp card for small shops: the customer's phone shows a code, staff scan it, and ten stamps give a free coffee. It is a demo with sample data, built with Claude Code. It is not client work and has not been used by a real shop.
 
+![The customer's card beside the till](screenshots/till.png)
+
+![Six attempts to cheat, and what the system answered](screenshots/cheats.png)
+
 Stack: TypeScript, React, Node.js, MongoDB, Docker, GitHub Actions.
 
 ## The rules, and where they are
@@ -39,6 +43,6 @@ Open the card link in one window and http://localhost:8080 in another. Paste the
 
 - Apple Wallet and Google Wallet passes. Apple's need a paid developer account and a signing certificate.
 - Adding staff or customers on screen, WhatsApp messages, camera scanning.
-- A live server. The public demo is one static page that runs the rules in the browser. The server container is built and started in GitHub Actions. It has not been deployed to Google Cloud.
+- A live server. The demo page is static and runs the rules in the browser (`npm run build`, then open `dist/site/index.html`). The server container is built and started in GitHub Actions. It has not been deployed to Google Cloud.
 - A limit on wallet requests per visitor. Put one in front of the service before real use.
 - History is kept inside each card, which suits years of coffee but not millions of events.
