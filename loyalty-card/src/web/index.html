@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Loyalty card demo</title>
+<meta name="claude:search" content="A working loyalty card demo for a made-up coffee shop. A customer's phone shows a code, staff scan it to add stamps, and six buttons try to cheat the system. Yellow page with a phone, a till and a list of refused tricks. Also known as a digital stamp card or punch card.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sun:light-dark(#ffcf33,#3a2c00);--bg:light-dark(#fff,#17130c);--ink:light-dark(#17130c,#fff6dc);--blue:light-dark(#2433c9,#aab3ff);--on:light-dark(#fff,#17130c);--line:light-dark(#17130c33,#fff6dc33);--no:light-dark(#a3123a,#ff9db4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip}
+section{padding:clamp(28px,4vw,56px) max(5vw,16px)}.top{background:var(--sun)}.mid{background:var(--bg)}.low{border-top:1px solid var(--line)}.end{background:var(--sun)}
+.wrap{max-width:1100px;margin:auto;display:grid;gap:clamp(24px,5vw,64px);grid-template-columns:minmax(0,300px) minmax(0,1fr);align-items:center}
+.wrap.one{grid-template-columns:minmax(0,1fr);gap:20px}.two{display:grid;gap:32px clamp(24px,5vw,64px);grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;margin:0 0 12px;text-wrap:balance}h2{font-size:26px;line-height:1.15;margin:0 0 10px}h3{font-size:18px;margin:0 0 6px}p{margin:0 0 12px;max-width:62ch}
+.phone{background:#2433c9;color:#fff;border-radius:34px;padding:26px 22px;border:7px solid #17130c;width:100%;max-width:300px;margin:auto}
+.phone h2{font-size:23px}.phone p{margin:10px 0 0}.count{font-weight:600}.small{font-size:14px}
+.dots{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}.dots i{aspect-ratio:1;border-radius:50%;border:2px dashed #ffffff90}.dots .on{background:#ffcf33;border:2px solid #ffcf33}
+.qr{display:block;width:100%;margin-top:14px;border-radius:10px}
+label{display:block;font-weight:600;margin:14px 0 4px}select,input,button{font:inherit;font-size:16px;min-height:46px;border-radius:10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:8px 14px}
+select,input{width:100%;max-width:420px}button{font-weight:600;cursor:pointer}button:disabled{opacity:.55;cursor:default}.main{background:var(--blue);border-color:var(--blue);color:var(--on)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}.row{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}.head{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}.head>*{margin:0}
+.said{min-height:3em}.said b{display:block;font-size:22px}.said.no b{color:var(--no)}
+.tricks{list-style:none;margin:0;padding:0}.tricks li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px 24px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.tricks span{display:block;font-size:15px}.tricks p{margin:0}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}.plain{margin:0 0 12px;padding-left:1.1em}a{color:var(--blue);font-weight:600}
+@media(max-width:760px){.wrap,.two{grid-template-columns:minmax(0,1fr)}.top .till{order:-1}.tricks li{grid-template-columns:minmax(0,1fr) auto}.tricks p{grid-row:2;grid-column:1/-1}table{font-size:15px}}
+</style></head><body><div id="app"></div><script type="module">/*APP*/</script></body></html>
