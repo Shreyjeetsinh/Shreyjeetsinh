@@ -46,6 +46,7 @@ export async function app(db: Db, secret: string, opts: { secure: boolean; now?:
         case "GET /api/history": return send(200, await cards.history(await login.who(tokenOf(req))));
         case "POST /api/stamp": return send(200, await cards.stamp(await login.who(tokenOf(req)), await body(req)));
         case "POST /api/redeem": return send(200, await cards.redeem(await login.who(tokenOf(req)), await body(req)));
+        case "POST /api/undo": return send(200, await cards.undo(await login.who(tokenOf(req)), await body(req)));
         default: return send(404, { code: "not_found", message: "No such page." });
       }
     } catch (e) {

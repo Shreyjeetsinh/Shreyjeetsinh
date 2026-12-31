@@ -33,7 +33,7 @@ before(async () => {
 after(async () => { if (skip) return; server.close(); await db().dropDatabase(); await mongo.close(); });
 
 test("nothing private without signing in", { skip }, async () => {
-  for (const [path, body] of [["/api/me"], ["/api/cards"], ["/api/history"], ["/api/stamp", {}], ["/api/redeem", {}]] as [string, unknown?][])
+  for (const [path, body] of [["/api/me"], ["/api/cards"], ["/api/history"], ["/api/stamp", {}], ["/api/redeem", {}], ["/api/undo", {}]] as [string, unknown?][])
     assert.equal((await call(path, body)).status, 401, path);
 });
 test("the session cookie cannot be read by scripts or sent from other sites", { skip }, async () => {

@@ -3,9 +3,12 @@ import { useEffect, useState } from "react";
 
 export type Wallet = { customer: string; stamps: number; goal: number; code: string; nextIn: number };
 export type CardRow = { id: string; customer: string; phone: string; stamps: number };
-export type HistoryRow = { customer: string; kind: "stamp" | "redeem"; by: string; at: number };
+export type HistoryRow = { customer: string; kind: "stamp" | "redeem" | "undo"; by: string; at: number };
 export type Answer = { ok: boolean; status: number; text: string };
+export type Done = { card: CardRow; repeated: boolean };
+export type Last = { cardId: string; stampId: string; requestId: string };
 export type Client = {
+  undo(body: object): Promise<Done>;
   wallet(): Promise<Wallet>; cards(): Promise<CardRow[]>; history(): Promise<HistoryRow[]>;
   stamp(body: object): Promise<{ card: CardRow; repeated: boolean }>; redeem(body: object): Promise<{ card: CardRow; repeated: boolean }>;
 };
@@ -58,6 +61,6 @@ export function Records({ client, owner, version }: { client: Client; owner: boo
       <tbody>{cards.map(c => <tr key={c.id}><td>{c.customer}</td><td>{c.phone}</td><td>{c.stamps}</td></tr>)}</tbody></table></div>
     <div><h3>History</h3>{!rows ? <p>Only the owner can see this. The server refuses it, so hiding the button isn't the protection.</p> : !rows.length ? <p>No stamps yet.</p> :
       <table><thead><tr><th>Customer</th><th>What</th><th>Staff</th><th>Time</th></tr></thead>
-        <tbody>{rows.slice(0, 8).map((r, i) => <tr key={i}><td>{r.customer}</td><td>{r.kind === "stamp" ? "Stamp" : "Free coffee"}</td><td>{r.by.replace("s-", "").replace(/^./, c => c.toUpperCase())}</td><td>{new Date(r.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</td></tr>)}</tbody></table>}</div>
+        <tbody>{rows.slice(0, 8).map((r, i) => <tr key={i}><td>{r.customer}</td><td>{{ stamp: "Stamp", redeem: "Free coffee", undo: "Stamp undone" }[r.kind]}</td><td>{r.by.replace("s-", "").replace(/^./, c => c.toUpperCase())}</td><td>{new Date(r.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</td></tr>)}</tbody></table>}</div>
   </div>;
 }

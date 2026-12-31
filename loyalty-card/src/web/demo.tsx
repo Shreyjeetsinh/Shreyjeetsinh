@@ -5,7 +5,7 @@ import { makeCode, sha256, STEP_MS } from "../core/codes.ts";
 import { memoryStore } from "../core/memory.ts";
 import { service } from "../core/service.ts";
 import type { Actor, Card } from "../core/types.ts";
-import { answer, Phone, Records, Said, type Answer, type Client, type Wallet } from "./parts.tsx";
+import { answer, Phone, Records, Said, type Answer, type Client, type Last, type Wallet } from "./parts.tsx";
 
 const people: Actor[] = [
   { staffId: "s-omar", shopId: "corner", name: "Omar", role: "staff" },
@@ -38,14 +38,18 @@ const tricks: { name: string; how: string; run: () => Promise<Answer> }[] = [
 
 function Demo() {
   const [who, setWho] = useState(0), [wallet, setWallet] = useState<Wallet | null>(null), [said, setSaid] = useState<Answer | null>(null);
-  const [version, setVersion] = useState(0), [busy, setBusy] = useState(false);
+  const [version, setVersion] = useState(0), [busy, setBusy] = useState(false), [last, setLast] = useState<Last | null>(null);
   const [results, setResults] = useState<Record<number, { a: Answer; from: number; to: number }>>({});
   const me = people[who]!;
-  const client = useMemo<Client>(() => ({ wallet: () => s.wallet(TOKEN), cards: () => s.cards(me), history: () => s.history(me), stamp: b => s.stamp(me, b), redeem: b => s.redeem(me, b) }), [me]);
+  const client = useMemo<Client>(() => ({ wallet: () => s.wallet(TOKEN), cards: () => s.cards(me), history: () => s.history(me), stamp: b => s.stamp(me, b), redeem: b => s.redeem(me, b), undo: b => s.undo(me, b) }), [me]);
   const refresh = useCallback(async () => { setWallet(await s.wallet(TOKEN)); setVersion(v => v + 1); }, []);
   useEffect(() => { void refresh(); const t = setInterval(async () => setWallet(await s.wallet(TOKEN)), 1000); return () => clearInterval(t); }, [refresh]);
   const act = async (fn: () => Promise<void>) => { setBusy(true); try { await fn(); await refresh(); } finally { setBusy(false); } };
-  const scan = (kind: "stamp" | "redeem") => act(async () => setSaid(await answer(client[kind]({ code: wallet!.code, requestId: id() }))));
+  const scan = (kind: "stamp" | "redeem") => act(async () => {
+    const requestId = id(), a = await answer(client[kind]({ code: wallet!.code, requestId }));
+    setSaid(a); if (a.ok) setLast(kind === "stamp" ? { cardId: "c-maya", stampId: requestId, requestId: id() } : null);
+  });
+  const undo = () => act(async () => { const a = await answer(client.undo(last!)); setSaid(a); setLast(null); });
   const trick = (i: number) => act(async () => { const from = await stampsNow(); const a = await tricks[i]!.run(); const to = await stampsNow(); setResults(r => ({ ...r, [i]: { a, from, to } })); });
 
   return <>
@@ -59,6 +63,7 @@ function Demo() {
         <div className="row">
           <button className="main" disabled={busy} onClick={() => scan("stamp")}>Scan and add a stamp</button>
           <button disabled={busy} onClick={() => scan("redeem")}>Give the free coffee</button>
+          {last && <button disabled={busy} onClick={undo}>Undo that stamp</button>}
           <button disabled={busy} onClick={() => act(async () => { skew += STEP_MS; })}>Skip 30 seconds</button>
         </div>
         <Said a={said} />

@@ -22,5 +22,14 @@ export async function mongoStore(db: Db): Promise<Store> {
         { returnDocument: "after" },
       ));
     },
+    // After the first undo, the last record is the undo itself, so a second one matches nothing.
+    async undo({ shopId, cardId, ...event }) {
+      const last = (field: string) => ({ $arrayElemAt: [`$events.${field}`, -1] });
+      return card(await cards.findOneAndUpdate(
+        { _id: cardId, shopId, $expr: { $and: [{ $eq: [last("requestId"), { $literal: event.undoes }] }, { $eq: [last("kind"), "stamp"] }] } },
+        { $inc: { stamps: -1 }, $push: { events: event } },
+        { returnDocument: "after" },
+      ));
+    },
   };
 }

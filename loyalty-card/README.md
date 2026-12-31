@@ -12,6 +12,7 @@ Stack: TypeScript, React, Node.js, MongoDB, Docker, GitHub Actions.
 | A retry with the same request id never adds a second stamp | `src/core/service.ts` |
 | The checks and the write are one MongoDB statement, so two tills cannot both pass | `src/server/mongo.ts` |
 | The shop comes from the session, never from the request | `src/server/app.ts` |
+| Only the last stamp can be undone, within five minutes, by the person who added it | `src/core/service.ts`, `src/server/mongo.ts` |
 | Only the owner sees the history and full phone numbers | `src/core/service.ts` |
 | Passwords use scrypt, session tokens are stored hashed, five tries per 15 minutes | `src/server/auth.ts` |
 
@@ -30,10 +31,14 @@ Open the card link in one window and http://localhost:8080 in another. Paste the
 
 `npm test` runs the rules in memory. With `MONGO_URL` set, it also runs them against MongoDB and over HTTP, in databases it creates and removes.
 
+## The prompt behind undo
+
+[prompts/undo-stamp.md](prompts/undo-stamp.md) is the prompt Claude Code worked from to add the undo button. Claude drafted it too.
+
 ## Not included
 
 - Apple Wallet and Google Wallet passes. Apple's need a paid developer account and a signing certificate.
-- Undoing a wrong stamp, adding staff or customers on screen, WhatsApp messages, camera scanning.
-- A live deployment. The container is built and started in GitHub Actions. It has not been deployed to Google Cloud.
+- Adding staff or customers on screen, WhatsApp messages, camera scanning.
+- A live server. The public demo is one static page that runs the rules in the browser. The server container is built and started in GitHub Actions. It has not been deployed to Google Cloud.
 - A limit on wallet requests per visitor. Put one in front of the service before real use.
 - History is kept inside each card, which suits years of coffee but not millions of events.

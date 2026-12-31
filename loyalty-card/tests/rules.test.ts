@@ -103,6 +103,48 @@ for (const [name, make] of stores) {
     await refused(x.s.wallet("u".repeat(43)), "not_found");
     await refused(x.s.wallet({ $ne: null }), "not_found");
   });
+  const stamped = async () => {
+    const x = await setup(3); await x.s.stamp(omar, { code: await x.code(), requestId: "stamp-001" });
+    return { ...x, undo: (who = omar, requestId = "undo-0001") => x.s.undo(who, { cardId: "c-maya", stampId: "stamp-001", requestId }) };
+  };
+  it("undo removes the stamp and keeps both records", async () => {
+    const x = await stamped();
+    assert.equal((await x.undo()).card.stamps, 3);
+    assert.deepEqual((await x.card()).events.map(e => e.kind), ["stamp", "undo"]);
+  });
+  it("undo sent twenty times, or by twenty requests at once, removes one stamp", async () => {
+    const x = await stamped();
+    const same = await Promise.all(Array.from({ length: 20 }, () => x.undo()));
+    assert.equal(same.filter(r => !r.repeated).length, 1);
+    const y = await stamped();
+    const all = await Promise.allSettled(Array.from({ length: 20 }, (_, i) => y.undo(omar, `undo-many-${i}`)));
+    assert.equal(all.filter(r => r.status === "fulfilled").length, 1);
+    assert.deepEqual([(await x.card()).stamps, (await y.card()).stamps], [3, 3]);
+  });
+  it("undo is refused for other staff, other shops, late requests and unknown stamps", async () => {
+    const x = await stamped();
+    await refused(x.undo(lina), "not_yours");
+    await refused(x.undo(sara), "not_found");
+    await refused(x.s.undo(omar, { cardId: "c-maya", stampId: "stamp-999", requestId: "undo-0001" }), "not_last");
+    await refused(x.s.undo(omar, { cardId: { $ne: null }, stampId: "stamp-001", requestId: "undo-0001" }), "bad_request");
+    x.wait(5 * 60_000 + 1);
+    await refused(x.undo(), "too_late");
+    assert.equal((await x.card()).stamps, 4);
+  });
+  it("undo is refused after a newer stamp, and for a free coffee", async () => {
+    const x = await stamped(); x.wait(STEP_MS);
+    await x.s.stamp(omar, { code: await x.code(), requestId: "stamp-002" });
+    await refused(x.undo(), "not_last");
+    const y = await setup(10);
+    await y.s.redeem(omar, { code: await y.code(), requestId: "redeem-01" });
+    await refused(y.s.undo(omar, { cardId: "c-maya", stampId: "redeem-01", requestId: "undo-0001" }), "not_last");
+  });
+  it("an undo does not make the used code work again", async () => {
+    const x = await setup(3), code = await x.code();
+    await x.s.stamp(omar, { code, requestId: "stamp-001" });
+    await x.s.undo(omar, { cardId: "c-maya", stampId: "stamp-001", requestId: "undo-0001" });
+    await refused(x.s.stamp(omar, { code, requestId: "stamp-002" }), "code_used");
+  });
 }
 
 test("memory: cards built from the same defaults keep separate histories", async () => {

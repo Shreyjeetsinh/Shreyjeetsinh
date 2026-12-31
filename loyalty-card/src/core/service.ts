@@ -1,7 +1,9 @@
 import { makeCode, readCode, sha256, STEP_MS } from "./codes.ts";
-import { Refused, type Actor, type Card, type Kind, type Store } from "./types.ts";
+import { Refused, type Actor, type Card, type Store } from "./types.ts";
 
 export const GOAL = 10;
+export const UNDO_MS = 5 * 60_000;
+const isId = (v: unknown): v is string => typeof v === "string" && /^[\w-]{8,64}$/.test(v);
 export type CardView = { id: string; customer: string; phone: string; stamps: number };
 export type Result = { card: CardView; repeated: boolean };
 
@@ -14,9 +16,9 @@ export function service(store: Store, secret: string, now: () => number = Date.n
     phone: who.role === "owner" ? c.phone : `••• ${c.phone.slice(-3)}`,
   });
 
-  async function change(who: Actor, kind: Kind, body: unknown): Promise<Result> {
+  async function change(who: Actor, kind: "stamp" | "redeem", body: unknown): Promise<Result> {
     const { code, requestId } = (body ?? {}) as Record<string, unknown>;
-    if (typeof code !== "string" || typeof requestId !== "string" || !/^[\w-]{8,64}$/.test(requestId))
+    if (typeof code !== "string" || !isId(requestId))
       throw new Refused(400, "bad_request", "Send a code and a request id.");
     const read = await readCode(secret, code, now());
     if (!read) throw new Refused(400, "bad_code", "This code was not made by us.");
@@ -49,7 +51,36 @@ export function service(store: Store, secret: string, now: () => number = Date.n
     throw new Refused(409, "not_enough", `A free coffee needs ${GOAL} stamps.`);
   }
 
+  async function undo(who: Actor, body: unknown): Promise<Result> {
+    const { cardId, stampId, requestId } = (body ?? {}) as Record<string, unknown>;
+    if (typeof cardId !== "string" || !isId(stampId) || !isId(requestId)) throw new Refused(400, "bad_request", "Send a card, a stamp and a request id.");
+    const repeat = (c: Card): Result | null => {
+      const e = c.events.find(e => e.requestId === requestId);
+      if (!e) return null;
+      if (e.kind !== "undo" || e.undoes !== stampId) throw new Refused(409, "request_reused", "This request id was used for something else.");
+      return { card: view(c, who), repeated: true };
+    };
+    const notLast = () => new Refused(409, "not_last", "Only the last stamp on a card can be undone.");
+
+    const before = await store.get(who.shopId, cardId);
+    if (!before) throw new Refused(404, "not_found", "No such card in this shop.");
+    const done = repeat(before);
+    if (done) return done;
+    const stamp = before.events.at(-1);
+    if (stamp?.requestId !== stampId || stamp.kind !== "stamp") throw notLast();
+    if (stamp.by !== who.staffId) throw new Refused(403, "not_yours", "Only the person who added a stamp can undo it.");
+    if (now() - stamp.at > UNDO_MS) throw new Refused(410, "too_late", "A stamp can be undone for five minutes.");
+
+    const after = await store.undo({ shopId: who.shopId, cardId, requestId, kind: "undo", by: who.staffId, at: now(), codeStep: stamp.codeStep, undoes: stampId });
+    if (after) return { card: view(after, who), repeated: false };
+    const latest = await store.get(who.shopId, cardId);
+    const raced = latest && repeat(latest);
+    if (raced) return raced;
+    throw notLast();
+  }
+
   return {
+    undo,
     async cards(who: Actor) { return (await store.list(who.shopId)).map(c => view(c, who)); },
     stamp: (who: Actor, body: unknown) => change(who, "stamp", body),
     redeem: (who: Actor, body: unknown) => change(who, "redeem", body),

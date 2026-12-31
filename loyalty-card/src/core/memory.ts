@@ -16,5 +16,11 @@ export function memoryStore(start: Card[]): Store {
       c.stamps += delta; c.lastCodeStep = event.codeStep; c.events.push(event);
       return copy(c);
     },
+    async undo({ shopId, cardId, ...event }) {
+      const c = find(shopId, cardId), last = c?.events.at(-1);
+      if (!c || last?.kind !== "stamp" || last.requestId !== event.undoes) return null;
+      c.stamps -= 1; c.events.push(event);
+      return copy(c);
+    },
   };
 }
