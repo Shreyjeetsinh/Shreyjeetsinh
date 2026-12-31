@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Inbox desk demo</title>
+<meta name="claude:search" content="A working demo of an inbox agent for a small joinery shop. Read nine sample emails, see the plan drafted for each, edit the reply, approve or turn it down, and watch the CRM, task list, calendar and sent mail change. You can break a system on purpose and retry.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#f1ede7);--panel:light-dark(#fff,#221f1c);--line:light-dark(#cfcac2,#3d3833);--soft:light-dark(#5d5750,#b3aba1);--hot:light-dark(#b52f16,#ff8a6e);--mark:light-dark(#ffe0d6,#5a2a1c);--btn:light-dark(#141210,#f1ede7);--btnink:light-dark(#fff,#171513)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+header,main,footer{max-width:1320px;margin:auto;padding:0 max(16px,2vw)}
+header{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:end;justify-content:space-between;padding-block:24px 16px}
+h1{font-size:34px;line-height:1.05;margin:0}h2{font-size:22px;line-height:1.2;margin:0 0 4px}h3{font-size:16px;margin:20px 0 6px}
+header p{margin:0}#count{font-weight:700;font-size:18px}
+.quiet,footer{color:var(--soft);font-size:14px}.quiet{margin:0}
+.desk{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr) minmax(0,1.15fr);background:var(--panel);border:1px solid var(--ink)}
+.desk>*{padding:20px}.desk>*+*{border-left:1px solid var(--line)}
+#inbox{padding:0}
+#inbox button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;width:100%;text-align:left;background:none;color:inherit;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:11px 16px;font:inherit;font-size:15px;cursor:pointer}
+#inbox button>:last-child{grid-column:1/-1;color:var(--soft);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#inbox b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#inbox [aria-current]{background:var(--ink);color:var(--panel)}#inbox [aria-current] span{color:inherit}
+.st{font-size:13px;color:var(--hot);font-weight:600}.st.done,.st.rejected,.st.none{color:var(--soft);font-weight:400}
+.body{white-space:pre-wrap;margin:18px 0;max-width:62ch;overflow-wrap:anywhere}mark{background:var(--mark);color:inherit;padding:1px 0}
+.sum{font-size:19px;line-height:1.3;font-weight:600;margin:0 0 12px}
+.owner,.err{background:var(--hot);color:var(--panel);padding:12px 14px;margin:0 0 12px}.err{margin-top:12px}.warn{border:2px solid var(--hot);padding:10px 12px;margin:0 0 12px}
+dl{margin:0;font-size:15px}dl div{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:5px 0;border-top:1px solid var(--line)}dt{color:var(--soft)}dd{margin:0}
+.steps{margin:0;padding-left:22px}.steps li{padding:3px 0}.steps b{font-weight:400}.steps span{display:block;font-size:14px;color:var(--soft)}.steps .bad span{color:var(--hot);font-weight:600}.steps .ok b::after{content:" \2713"}
+label{display:block;font-size:14px;color:var(--soft);margin:14px 0 4px;overflow-wrap:anywhere}
+select,textarea{width:100%;font:inherit;color:inherit;background:var(--panel);border:1px solid var(--soft);border-radius:0;padding:10px;min-height:44px}textarea{resize:vertical;line-height:1.45}textarea[readonly]{border-color:var(--line)}
+.go{display:flex;gap:10px;margin-top:16px}.go button,#reset{font:inherit;font-weight:700;min-height:46px;padding:0 24px;background:var(--btn);color:var(--btnink);border:1px solid var(--btn);cursor:pointer}.go .plain,#reset{background:none;color:var(--ink)}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.records{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 28px;padding:24px 0}.records h3{margin:0 0 6px;border-bottom:2px solid var(--ink);padding-bottom:6px}
+.records ul{list-style:none;margin:0;padding:0;font-size:15px}.records li{padding:7px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.records li span{display:block;color:var(--soft);font-size:13px}.records .new{font-weight:600}.records .new span{font-weight:400}
+footer{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:center;padding-block:4px 32px}footer p{max-width:75ch;margin:0}
+@media(max-width:1050px){.desk{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#inbox{grid-column:1/-1;max-height:236px;overflow-y:auto;border-bottom:1px solid var(--ink)}#mail{border-left:0!important}.records{grid-template-columns:1fr 1fr;gap:20px 28px}}
+@media(max-width:640px){.desk{grid-template-columns:minmax(0,1fr)}.desk>*+*{border-left:0;border-top:1px solid var(--line)}.desk>*{padding:16px}.records{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header><div><h1>Fernhill Joinery's inbox</h1><p>An agent reads each email and drafts a plan. Nothing happens until the owner approves it. This is a demo with sample data.</p></div><p id="count" aria-live="polite"></p></header>
+<main><div class="desk"><nav id="inbox" aria-label="Emails"></nav><section id="mail" aria-label="Email"></section><section id="plan" aria-label="Plan"></section></div>
+<div class="records"><section><h3>Twenty</h3><div id="people"></div></section><section><h3>Linear</h3><div id="issues"></div></section><section><h3>Calendar</h3><div id="events"></div></section><section><h3>Sent mail</h3><div id="sent"></div></section></div></main>
+<footer><p id="how"></p><button id="reset">Start again</button></footer>
+<script type="module">/*APP*/</script></body></html>

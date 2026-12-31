@@ -1,0 +1,38 @@
+name: Loyalty card
+on:
+  push:
+    paths: ["loyalty-card/**", ".github/workflows/loyalty-card.yml"]
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: loyalty-card
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mongo:
+        image: mongo:8
+        ports: ["27017:27017"]
+        options: --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1})'" --health-interval 5s --health-retries 12
+    env:
+      MONGO_URL: mongodb://127.0.0.1:27017/loyalty
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: loyalty-card/package-lock.json }
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run build
+      - run: npm test
+      - name: Build the container
+        run: docker build -t loyalty-card .
+      - name: Start it and sign in
+        run: |
+          npm run --silent seed > seed.txt
+          docker run -d --name app --network host -e MONGO_URL -e CODE_SECRET="$(openssl rand -hex 32)" loyalty-card
+          for i in $(seq 20); do curl -sf localhost:8080/healthz && break; sleep 1; done
+          password=$(sed -n 's/.*Password for all three: //p' seed.txt)
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/api/cards)" = 401
+          curl -sf -H 'content-type: application/json' -d "{\"email\":\"lina@example.com\",\"password\":\"$password\"}" localhost:8080/api/sign-in | grep '"role":"owner"'
