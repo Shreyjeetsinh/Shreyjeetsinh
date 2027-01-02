@@ -17,7 +17,7 @@ a{color:inherit}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 
 header{display:flex;flex-wrap:wrap;align-items:center;gap:0 28px;background:#111110;color:#fff}
-header,.lead,.group,.figures,.chart,.tools,.log,footer,.empty{padding-inline:max(16px,calc((100vw - 1180px)/2))}
+header,.lead,.group,.figures,.chart,.tools,.log,.review,footer,.empty{padding-inline:max(16px,calc((100vw - 1180px)/2))}
 header strong{font-size:20px;letter-spacing:-.01em;padding-block:14px}
 header nav{display:flex;gap:4px}
 header nav a{padding:14px 10px;text-decoration:none;color:#d8d8d4;box-shadow:inset 0 0 0 0 var(--yellow)}
@@ -105,11 +105,56 @@ dialog .top{flex-wrap:nowrap}
 .records code{color:var(--ink)}
 mark{background:var(--yellow);color:var(--on-yellow);padding:1px 8px;font-weight:600}
 
+a.button{display:inline-flex;align-items:center;min-height:44px;border-radius:4px;padding:8px 14px;font-weight:500;text-decoration:none;background:var(--ink);color:var(--bg)}
+
+.review{display:grid;grid-template-columns:300px minmax(0,1fr);gap:36px;align-items:start;padding-block:0 56px}
+.jobs{border-top:2px solid var(--ink)}
+.jobs li{border-bottom:1px solid var(--line)}
+.jobs button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;border:0;border-radius:0;background:none;padding:12px}
+.jobs button:hover,.jobs [aria-current]{background:var(--slab)}
+.jobs b{grid-column:1/-1;font-weight:600}
+.jobs span{color:var(--soft)}
+.jobs em{font-style:normal;font-weight:600;font-size:15px}
+.jobs em.needs{background:var(--yellow);color:var(--on-yellow);padding:0 8px}
+.jobs em.done{color:var(--soft);font-weight:400}
+.job{border-top:2px solid var(--ink);padding-top:14px}
+.job>h3{margin-top:24px}
+.job blockquote{margin:10px 0 0;background:var(--slab);padding:16px 18px;font-size:18px;line-height:1.75}
+.job blockquote mark{padding:2px 4px;font-weight:500;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.job sup{font-size:13px;font-weight:700;line-height:0;margin-left:2px}
+.job u{text-decoration-style:dashed;text-underline-offset:4px;text-decoration-thickness:1.5px}
+.hint{color:var(--soft);margin-top:10px}
+.job>.stale{margin-top:14px}
+.lines{margin-top:10px;border-top:1px solid var(--line)}
+.lines>li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 8px;padding:12px 12px 12px 8px;border-bottom:1px solid var(--line)}
+.lines>li.ask{box-shadow:inset 6px 0 0 var(--yellow);padding-left:18px}
+.no{font-weight:700;font-variant-numeric:tabular-nums}
+.said,.lines small{color:var(--soft)}
+.why{font-weight:600;margin-top:2px}
+.lines .acts{margin-top:4px}
+.lines .acts:empty{display:none}
+.lines .acts form{flex:0 1 auto}
+.lines .acts input,.add input{flex:0 0 130px;width:130px}
+.lines .quiet{padding-inline:0}
+.sum{text-align:right;color:var(--soft);font-variant-numeric:tabular-nums}
+.sum b{display:block;color:var(--ink);font-size:18px}
+.add{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.job>.quiet{padding-inline:0;margin-top:4px}
+.total{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 20px;margin-top:8px;font-size:18px}
+.total b{font-size:28px;letter-spacing:-.01em;margin-left:8px}
+.total .hint{font-size:16px;margin:0}
+.acts .hint{margin:0}
+.result{background:var(--slab);padding:14px 18px;margin-top:14px;font-weight:500}
+.break{margin-top:32px;border-top:1px solid var(--line);padding-top:16px}
+.job details{margin-top:16px}
+.job summary{cursor:pointer;padding-block:10px;text-decoration:underline;text-underline-offset:3px}
+
 footer{background:var(--slab);padding-block:22px;color:var(--soft)}
 footer p{max-width:80ch}
 .toast{position:fixed;inset:auto 16px 16px;margin-inline:auto;width:fit-content;max-width:calc(100% - 32px);display:flex;align-items:center;gap:8px;background:#111110;color:#fff;border:1.5px solid #6b6b66;border-radius:4px;padding:6px 6px 6px 16px}
 
 @media(max-width:900px){
+  .review{grid-template-columns:minmax(0,1fr)}
   .tools,.figures{grid-template-columns:minmax(0,1fr)}
   .link{grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr)}
 }

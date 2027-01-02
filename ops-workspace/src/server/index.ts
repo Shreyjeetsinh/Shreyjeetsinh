@@ -3,7 +3,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import pg from "pg";
 import { handle } from "../core/api.ts";
 import { toDay } from "../core/dates.ts";
-import { sampleTools, users } from "../core/sample.ts";
+import { sampleTools, savedReader, users } from "../core/sample.ts";
 import { syncTool } from "../core/sync.ts";
 import { sources, type Store } from "../core/types.ts";
 import { PostgresStore } from "../store/postgres.ts";
@@ -34,7 +34,7 @@ export function createApp(store: Store, secret: string, backoff?: number) {
   app.use("/api", async (req, res) => {
     const user = read(req.headers.cookie);
     if (!user) return void res.status(401).json({ error: "Sign in first." });
-    const { status, body } = await handle({ method: req.method, path: req.path, query: req.query as Record<string, string>, body: req.body }, { store, tools, user, today: toDay(Date.now()), backoff });
+    const { status, body } = await handle({ method: req.method, path: req.path, query: req.query as Record<string, string>, body: req.body }, { store, tools, reader: savedReader, user, today: toDay(Date.now()), backoff });
     res.status(status).json(body);
   });
 

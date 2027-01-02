@@ -1,0 +1,115 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: holdfast }
+automountServiceAccountToken: false
+---
+apiVersion: batch/v1
+kind: Job
+metadata: { name: holdfast-migrate }
+spec:
+  backoffLimit: 10
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata: { labels: { app: holdfast, part: migrate } }
+    spec:
+      restartPolicy: Never
+      serviceAccountName: holdfast
+      securityContext: { runAsNonRoot: true, runAsUser: 65532, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: migrate
+          image: holdfast
+          args: [migrate]
+          envFrom: [{ secretRef: { name: holdfast } }]
+          resources: { requests: { cpu: 50m, memory: 96Mi }, limits: { memory: 256Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: holdfast-api }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: holdfast, part: api } }
+  template:
+    metadata:
+      labels: { app: holdfast, part: api }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8080" }
+    spec:
+      serviceAccountName: holdfast
+      securityContext: { runAsNonRoot: true, runAsUser: 65532, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: api
+          image: holdfast
+          args: [api]
+          ports: [{ name: http, containerPort: 8080 }]
+          envFrom: [{ secretRef: { name: holdfast } }]
+          readinessProbe: { httpGet: { path: /readyz, port: http }, periodSeconds: 5 }
+          # Liveness leaves the database out, so a database outage doesn't restart healthy pods
+          livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 10 }
+          resources: { requests: { cpu: 50m, memory: 96Mi }, limits: { memory: 256Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: holdfast-api }
+spec:
+  selector: { app: holdfast, part: api }
+  ports: [{ name: http, port: 80, targetPort: http }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: holdfast-worker }
+spec:
+  replicas: 3
+  selector: { matchLabels: { app: holdfast, part: worker } }
+  template:
+    metadata: { labels: { app: holdfast, part: worker } }
+    spec:
+      serviceAccountName: holdfast
+      # A worker stops taking runs at SIGTERM and gets 20 seconds to finish the ones it has
+      terminationGracePeriodSeconds: 30
+      securityContext: { runAsNonRoot: true, runAsUser: 65532, seccompProfile: { type: RuntimeDefault } }
+      topologySpreadConstraints:
+        - { maxSkew: 1, topologyKey: kubernetes.io/hostname, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app: holdfast, part: worker } } }
+      containers:
+        - name: worker
+          image: holdfast
+          args: [worker]
+          env: [{ name: WORKER_NAME, valueFrom: { fieldRef: { fieldPath: metadata.name } } }]
+          envFrom: [{ secretRef: { name: holdfast } }]
+          resources: { requests: { cpu: 100m, memory: 128Mi }, limits: { memory: 384Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: holdfast-api }
+spec: { minAvailable: 1, selector: { matchLabels: { app: holdfast, part: api } } }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: holdfast-worker }
+spec: { maxUnavailable: 1, selector: { matchLabels: { app: holdfast, part: worker } } }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: holdfast-worker }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: holdfast-worker }
+  minReplicas: 3
+  maxReplicas: 20
+  metrics: [{ type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } } }]
+---
+# Nothing may open a connection to a worker. Only the API accepts traffic.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: holdfast-inbound }
+spec:
+  podSelector: { matchLabels: { app: holdfast } }
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: holdfast-api-inbound }
+spec:
+  podSelector: { matchLabels: { app: holdfast, part: api } }
+  policyTypes: [Ingress]
+  ingress: [{ ports: [{ port: 8080 }] }]

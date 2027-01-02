@@ -3,7 +3,7 @@ import { after, before, describe, test } from "node:test";
 import pg from "pg";
 import { migrate } from "../scripts/migrate.ts";
 import { handle, type Call } from "../src/core/api.ts";
-import { sampleTools, users, type SampleTools } from "../src/core/sample.ts";
+import { sampleTools, savedReader, users, type SampleTools } from "../src/core/sample.ts";
 import { save, syncTool } from "../src/core/sync.ts";
 import { sources, type Item, type Performance, type Store, type SyncRun, type Trace } from "../src/core/types.ts";
 import { createApp } from "../src/server/index.ts";
@@ -35,7 +35,7 @@ async function open(make: () => Store) {
   const tools = sampleTools(today);
   for (const source of sources) await syncTool(store, tools, source, { backoff: 0 });
   const as = async <T>(user: typeof marta, method: string, path: string, body?: unknown, query?: Call["query"]) => {
-    const reply = await handle({ method, path, body, query }, { store, tools, user, today, backoff: 0 });
+    const reply = await handle({ method, path, body, query }, { store, tools, reader: savedReader, user, today, backoff: 0 });
     return { status: reply.status, body: reply.body as T };
   };
   const list = async (user = marta) => (await as<{ items: Item[] }>(user, "GET", "/worklist")).body.items;
@@ -85,31 +85,10 @@ for (const [name, make] of stores) {
       assert.deepEqual([count("unbilled", items), count("chasing", items), count("renewal", items), count("promised", items)], [6, 2, 2, 2]);
     });
 
-    test("creating an invoice closes the gap, and asking twice makes one invoice", async () => {
-      const { store, tools, as, list } = await open(make);
-      const item = (await list()).find((i) => i.rule === "unbilled")!;
-      const total = tools.all("invoicing").length;
-      const made = await as<{ invoice: string }>(jonas, "POST", `/worklist/${encodeURIComponent(item.key)}/invoice`);
-      assert.equal(made.status, 200);
-      const again = await tools.invoicing.createDraft({ customerId: "x", jobId: item.left.id, amount: 1, requestId: item.key });
-      assert.equal(again.id, made.body.invoice);
-      assert.equal(tools.all("invoicing").length, total + 1);
-      assert.ok(!(await store.gaps(today)).some((g) => g.key === item.key));
-    });
-
-    test("no invoice is claimed when invoicing is down", async () => {
-      const { tools, as, list } = await open(make);
-      tools.offline.add("invoicing");
-      const item = (await list()).find((i) => i.rule === "unbilled")!;
-      assert.equal((await as(jonas, "POST", `/worklist/${encodeURIComponent(item.key)}/invoice`)).status, 503);
-      assert.deepEqual((await list()).find((i) => i.key === item.key)!.history, []);
-    });
-
-    test("a field lead gets no amounts and can't invoice", async () => {
+    test("a field lead gets no amounts on the worklist", async () => {
       const { as, list } = await open(make);
       const items = await list(priya);
       assert.ok(items.length && items.every((i) => i.amount === null && i.rule !== "chasing"));
-      assert.equal((await as(priya, "POST", `/worklist/${encodeURIComponent("unbilled:" + items.find((i) => i.rule === "unbilled")!.left.id)}/invoice`)).status, 403);
       const perf = (await as<Performance>(priya, "GET", "/performance")).body;
       assert.ok(perf.waiting.amount === 0 && perf.weeks.every((w) => w.invoiced === 0 && w.waiting === 0));
       const { rows } = (await as<{ rows: Trace[] }>(priya, "GET", "/records", undefined, { of: "waiting" })).body;

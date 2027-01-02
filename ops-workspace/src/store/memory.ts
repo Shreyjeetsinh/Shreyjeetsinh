@@ -1,5 +1,6 @@
 import { addDays, daysBetween, weekStart } from "../core/dates.ts";
 import { limits } from "../core/limits.ts";
+import type { Review } from "../core/review.ts";
 import type { Activity, Counts, Customer, Gap, Invoice, ItemState, Job, Performance, Rows, Source, Store, SyncRun, Ticket, Trace, TraceSet } from "../core/types.ts";
 import { sources } from "../core/types.ts";
 
@@ -11,6 +12,7 @@ export class MemoryStore implements Store {
   private state = new Map<string, ItemState>();
   private log: Activity[] = [];
   private syncs: SyncRun[] = [];
+  private kept = new Map<string, Review>();
 
   async upsert<S extends Source>(source: S, rows: Rows[S][], at: string): Promise<Counts> {
     const table = this.tables[source] as unknown as Map<string, Kept<Rows[S]>>;
@@ -112,6 +114,19 @@ export class MemoryStore implements Store {
     if (!kept) return null;
     const { syncedAt: _, ...job } = kept;
     return job;
+  }
+  async customer(id: string): Promise<Customer | null> {
+    const kept = this.tables.crm.get(id);
+    if (!kept) return null;
+    const { syncedAt: _, ...customer } = kept;
+    return customer;
+  }
+  async reviews() { return [...this.kept.values()].sort((a, b) => a.jobId.localeCompare(b.jobId, "en")).map((r) => structuredClone(r)); }
+  async saveReview(review: Review, activity: Omit<Activity, "key"> | null) {
+    if ((this.kept.get(review.jobId)?.version ?? 0) !== review.version) return false;
+    this.kept.set(review.jobId, { ...structuredClone(review), version: review.version + 1 });
+    if (activity) this.log.push({ key: `unbilled:${review.jobId}`, ...activity });
+    return true;
   }
   async states() { return new Map(this.state); }
   async setState(key: string, state: Partial<ItemState>, activity: Omit<Activity, "key">) {

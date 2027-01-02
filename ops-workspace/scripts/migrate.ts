@@ -8,10 +8,12 @@ export async function migrate(url: string, appPassword: string) {
   try {
     const known = await db.query("select 1 from pg_roles where rolname = 'ops_app'");
     await db.query(`${known.rowCount ? "alter" : "create"} role ops_app login password ${pg.escapeLiteral(appPassword)}`);
-    if ((await db.query("select to_regclass('customers') as t")).rows[0].t) return;
-    await db.query("begin");
-    await db.query(await readFile(new URL("../migrations/001_init.sql", import.meta.url), "utf8"));
-    await db.query("commit");
+    for (const [table, file] of [["customers", "001_init.sql"], ["reviews", "002_review.sql"]]) {
+      if ((await db.query("select to_regclass($1) as t", [table])).rows[0].t) continue;
+      await db.query("begin");
+      await db.query(await readFile(new URL(`../migrations/${file}`, import.meta.url), "utf8"));
+      await db.query("commit");
+    }
   } finally {
     await db.end();
   }

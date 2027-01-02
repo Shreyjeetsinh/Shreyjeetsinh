@@ -1,6 +1,7 @@
 import pg from "pg";
 import { limits } from "../core/limits.ts";
-import type { Activity, Counts, Gap, ItemState, Job, Performance, Rows, Source, Store, SyncRun, Trace, TraceSet } from "../core/types.ts";
+import type { Review } from "../core/review.ts";
+import type { Activity, Counts, Customer, Gap, ItemState, Job, Performance, Rows, Source, Store, SyncRun, Trace, TraceSet } from "../core/types.ts";
 
 // Dates stay plain YYYY-MM-DD strings, so no time zone can move them by a day.
 pg.types.setTypeParser(pg.types.builtins.DATE, (v) => v);
@@ -8,10 +9,10 @@ pg.types.setTypeParser(pg.types.builtins.INT8, Number);
 pg.types.setTypeParser(pg.types.builtins.TIMESTAMPTZ, (v) => new Date(v).toISOString());
 
 const tables: { [S in Source]: { name: string; columns: [column: string, type: string, field: keyof Rows[S]][] } } = {
-  crm: { name: "customers", columns: [["name", "text", "name"], ["renews_on", "date", "renewsOn"], ["contract_value", "int", "contractValue"]] },
+  crm: { name: "customers", columns: [["name", "text", "name"], ["renews_on", "date", "renewsOn"], ["contract_value", "int", "contractValue"], ["plan", "text", "plan"]] },
   jobs: {
     name: "jobs",
-    columns: [["customer_id", "text", "customerId"], ["ticket_id", "text", "ticketId"], ["kind", "text", "kind"], ["status", "text", "status"], ["booked_for", "date", "bookedFor"], ["finished_on", "date", "finishedOn"], ["engineer", "text", "engineer"], ["value", "int", "value"]],
+    columns: [["customer_id", "text", "customerId"], ["ticket_id", "text", "ticketId"], ["kind", "text", "kind"], ["status", "text", "status"], ["booked_for", "date", "bookedFor"], ["finished_on", "date", "finishedOn"], ["engineer", "text", "engineer"], ["value", "int", "value"], ["note", "text", "note"]],
   },
   invoicing: { name: "invoices", columns: [["customer_id", "text", "customerId"], ["job_id", "text", "jobId"], ["status", "text", "status"], ["issued_on", "date", "issuedOn"], ["due_on", "date", "dueOn"], ["amount", "int", "amount"]] },
   support: {
@@ -173,9 +174,28 @@ export class PostgresStore implements Store {
 
   async job(id: string): Promise<Job | null> {
     const [row] = await this.rows<Job>(
-      `select id, customer_id as "customerId", ticket_id as "ticketId", kind, status, booked_for as "bookedFor", finished_on as "finishedOn", engineer, value, source_updated_at as "updatedAt"
+      `select id, customer_id as "customerId", ticket_id as "ticketId", kind, status, booked_for as "bookedFor", finished_on as "finishedOn", engineer, value, note, source_updated_at as "updatedAt"
        from jobs where id = $1`, [id]);
     return row ?? null;
+  }
+
+  async customer(id: string): Promise<Customer | null> {
+    const [row] = await this.rows<Customer>('select id, name, renews_on as "renewsOn", contract_value as "contractValue", plan, source_updated_at as "updatedAt" from customers where id = $1', [id]);
+    return row ?? null;
+  }
+
+  reviews = async () => (await this.rows<{ body: Review; version: number }>('select body, version from reviews order by job_id collate "C"')).map((r) => ({ ...r.body, version: r.version }));
+
+  saveReview(review: Review, activity: Omit<Activity, "key"> | null) {
+    return this.run(async (db) => {
+      const body = JSON.stringify(review);
+      const saved = review.version === 0
+        ? await db.query("insert into reviews (workspace_id, job_id, version, body) values ($1, $2, 1, $3) on conflict do nothing", [this.workspace, review.jobId, body])
+        : await db.query("update reviews set version = version + 1, body = $2 where job_id = $1 and version = $3", [review.jobId, body, review.version]);
+      if (!saved.rowCount) return false;
+      if (activity) await db.query("insert into activity (workspace_id, item_key, at, who, what) values ($1, $2, $3, $4, $5)", [this.workspace, `unbilled:${review.jobId}`, activity.at, activity.who, activity.what]);
+      return true;
+    });
   }
 
   async states() {

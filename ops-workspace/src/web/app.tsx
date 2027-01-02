@@ -3,9 +3,10 @@ import type { User } from "../core/types.ts";
 import { api, signIn, where } from "./client.ts";
 import { Connections } from "./connections.tsx";
 import { Performance } from "./performance.tsx";
+import { Review } from "./review.tsx";
 import { Worklist } from "./worklist.tsx";
 
-const views = [["worklist", "Worklist"], ["performance", "Performance"], ["connections", "Connections"]] as const;
+const views = [["worklist", "Worklist"], ["review", "Review"], ["performance", "Performance"], ["connections", "Connections"]] as const;
 type View = (typeof views)[number][0];
 const fromHash = (): View => views.find(([id]) => `#${id}` === location.hash)?.[0] ?? "worklist";
 
@@ -45,7 +46,7 @@ export function App() {
   }, []);
   useEffect(() => { enter("marta").catch((e: Error) => setMessage(e.message)); }, [enter]);
 
-  const View = { worklist: Worklist, performance: Performance, connections: Connections }[view];
+  const View = { worklist: Worklist, review: Review, performance: Performance, connections: Connections }[view];
   return (
     <>
       <header>
@@ -65,7 +66,7 @@ export function App() {
       <main>{me && <View key={me.user.id} me={me.user} users={me.users} say={setMessage} />}</main>
       <footer>
         <p>
-          This is a demo. Corrie Lifts, its customers and its numbers are made up, and the four tools are stand-ins.{" "}
+          This is a demo. Corrie Lifts, its customers and its numbers are made up, the four tools are stand-ins, and the AI’s answers were saved ahead of time.{" "}
           {where === "page" ? "Everything here runs in your browser and resets when you reload. The full version runs the same code on Node.js and PostgreSQL." : "Running on Node.js and PostgreSQL."}
         </p>
       </footer>

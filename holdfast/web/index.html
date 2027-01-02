@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Holdfast console</title>
+<style>
+:root{--o:#ff4b14;--k:#14120f;--g:#6a655e;--l:#dedad3;--w:#fff}
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,sans-serif;color:var(--k);background:#f2f2f0}
+header{background:var(--o);padding:16px 24px;display:flex;gap:24px;align-items:center;flex-wrap:wrap}h1{font-size:22px;margin:0;margin-right:auto}
+main{display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:24px;padding:24px;max-width:1280px;margin:auto}@media(max-width:800px){main{grid-template-columns:1fr}}
+button,input{font:inherit;padding:8px 14px;border:2px solid var(--k);background:var(--w);color:var(--k);border-radius:4px}button{cursor:pointer;font-weight:600}button.go{background:var(--k);color:var(--w)}
+:focus-visible{outline:3px solid #1f5eff;outline-offset:2px}
+#runs{list-style:none;margin:0;padding:0;background:var(--w);border:2px solid var(--k);border-radius:4px;max-height:75vh;overflow:auto}#runs button{width:100%;border:0;border-bottom:1px solid var(--l);border-radius:0;display:flex;justify-content:space-between;font-weight:400}
+#runs [aria-current=true]{background:var(--k);color:var(--w)}.waiting,.failed{font-weight:700;color:#b52f05}[aria-current=true] .waiting,[aria-current=true] .failed{color:#ffb199}
+#one{background:var(--w);border:2px solid var(--k);border-radius:4px;padding:20px 24px;min-height:300px}h2{margin:0 0 4px;font-size:22px}.q{color:var(--g)}
+ol{list-style:none;padding:0;margin:20px 0}ol li{display:grid;grid-template-columns:110px 1fr 90px;gap:12px;padding:10px 0;border-top:1px solid var(--l)}ol li.took{border-top:4px solid var(--o)}ol li.took::before{content:"A different worker took over here";grid-column:1/-1;font-weight:600;color:#b52f05}code{overflow-wrap:anywhere;font-size:13.5px}.ms{text-align:right;color:var(--g)}
+.ask{background:#ffe3d8;padding:16px;border-radius:4px}.ask div{display:flex;gap:10px;margin-top:10px}#msg{font-weight:600}
+</style>
+<header><h1>Holdfast</h1><form id="in"><label>API key <input id="key" type="password" autocomplete="off" required></label> <button>Open</button></form>
+<form id="new" hidden><label>Order <input id="order" size="8" value="A8" required></label> <button class="go">Start refund</button></form></header>
+<main><ul id="runs"></ul><section id="one" aria-live="polite"><p class="q">Enter a key, then choose a run to see every step it took.</p></section></main>
+<script>
+const $ = i => document.getElementById(i);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+let key = '', me, at = '', shown = '';
+const hit = async (p, b) => {
+  const r = await fetch(p, { headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, ...(b && { method: 'POST', body: JSON.stringify(b) }) });
+  const d = await r.json(); if (!r.ok) throw Error(d.error); return d;
+};
+const note = t => { let m = $('msg'); if (!m) { m = el('p'); m.id = 'msg'; $('one').prepend(m); } m.textContent = t; };
+
+async function list() {
+  const rs = await hit('/runs'), focus = document.activeElement?.dataset?.id;
+  $('runs').replaceChildren(...rs.map(r => {
+    const li = el('li'), b = el('button');
+    b.dataset.id = r.id; b.setAttribute('aria-current', r.id === at);
+    b.append(el('span', '', r.input.order ?? r.agent), el('span', r.status, r.status));
+    b.onclick = () => { at = r.id; tick(); };
+    li.append(b); return li;
+  }));
+  if (focus) document.querySelector(`[data-id="${focus}"]`)?.focus();
+}
+
+async function one() {
+  if (!at) return;
+  const d = await hit('/runs/' + at), s = JSON.stringify(d);
+  if (s === shown) return;
+  shown = s;
+  const { run: r, steps } = d, box = $('one'), ol = el('ol');
+  box.replaceChildren(el('h2', '', `Order ${r.input.order ?? ''}`),
+    el('p', 'q', `${r.status}. Cost $${(r.spent_micros / 1e6).toFixed(4)}. Picked up ${r.fence} time${r.fence == 1 ? '' : 's'}.` + (r.error ? ' ' + r.error : '')), ol);
+  let prev;
+  for (const s of steps) {
+    const li = el('li', prev && s.worker !== prev ? 'took' : ''); prev = s.worker;
+    const v = s.kind === 'model' ? s.result : { sent: s.request, got: s.result };
+    li.append(el('b', '', s.kind === 'model' ? 'Decided' : s.kind === 'approval' ? 'Asked' : s.name), el('code', '', JSON.stringify(v)),
+      el('span', 'ms', s.finished_at ? Math.round(new Date(s.finished_at) - new Date(s.started_at)) + ' ms' : 'open'));
+    ol.append(li);
+  }
+  const w = steps.at(-1);
+  if (w?.state !== 'waiting') return;
+  const a = el('div', 'ask'); a.append(el('b', '', w.request.why)); box.append(a);
+  if (!me.canApprove) return a.append(el('p', '', 'Your key can look but not approve.'));
+  const row = el('div'); a.append(row);
+  for (const [t, v] of [['Approve', true], ['Turn down', false]]) {
+    const b = el('button', v ? 'go' : '', t);
+    b.onclick = async () => { try { await hit(`/runs/${at}/decision`, { seq: w.seq, approved: v }); } catch (e) { note(e.message); } tick(); };
+    row.append(b);
+  }
+}
+async function tick() { try { await list(); await one(); } catch (e) { note(e.message); } }
+$('in').onsubmit = async e => { e.preventDefault(); key = $('key').value; try { me = await hit('/me'); $('in').hidden = true; $('new').hidden = false; tick(); setInterval(tick, 1500); } catch (x) { note(x.message); } };
+$('new').onsubmit = async e => { e.preventDefault(); try { at = (await hit('/runs', { agent: 'refunds', input: { order: $('order').value } })).id; } catch (x) { note(x.message); } tick(); };
+</script></html>

@@ -1,5 +1,6 @@
 import { addDays } from "./dates.ts";
 import { ToolOffline, type InvoicingTool, type Tool, type Tools } from "./tools.ts";
+import type { NoteReader } from "./review.ts";
 import type { Source, User } from "./types.ts";
 
 /** Corrie Lifts, its people, its customers and its numbers are made up. */
@@ -18,6 +19,44 @@ const engineers = ["T. Reyes", "A. Novak", "S. Lindqvist", "M. Adeyemi", "C. Dua
 
 type Raw = Record<string, any>;
 
+type Said = { code: string; quantity: number; quote: string };
+/** Six engineers' notes, each with what the AI said about it. The answers were written ahead of time with Claude, so the demo needs no API key. */
+export const notes: { note: string; said: Said[] }[] = [
+  {
+    note: "Lift 3 doors sticking. Replaced door operator, old one burnt out. Fitted 2 door roller sets as well. 8 hours on site. Ran 20 test cycles, all good.",
+    said: [{ code: "DOP", quantity: 1, quote: "Replaced door operator" }, { code: "ROL", quantity: 2, quote: "Fitted 2 door roller sets" }, { code: "LAB", quantity: 8, quote: "8 hours on site" }],
+  },
+  {
+    note: "Fitted new brake lining set and adjusted. 5 hours labour. Also changed three landing buttons on floors with sticking ones, had them in the van.",
+    said: [{ code: "BRK", quantity: 1, quote: "Fitted new brake lining set" }, { code: "LAB", quantity: 5, quote: "5 hours labour" }, { code: "BTN", quantity: 3, quote: "changed three landing buttons" }],
+  },
+  {
+    note: "Called out, lift stuck at floor 2. Reset controller and tested. 2 hours. Wall panel vandalised, fitted new car wall panel.",
+    said: [{ code: "CALL", quantity: 1, quote: "Called out" }, { code: "LAB", quantity: 2, quote: "2 hours" }, { code: "PNL", quantity: 1, quote: "fitted new car wall panel" }],
+  },
+  {
+    note: "Replaced control board, lift back in service. Approx 4-5 hrs, got called away twice.",
+    said: [{ code: "CTL", quantity: 1, quote: "Replaced control board" }, { code: "LAB", quantity: 4.5, quote: "4-5 hrs" }],
+  },
+  { note: "Annual service done. All OK.", said: [{ code: "SVC", quantity: 1, quote: "Annual service done" }] },
+  {
+    note: "Callout, doors not closing. Cleaned track and replaced door sensor strip. 2 hrs. Caretaker wants a price for a new handrail, please send a quote.",
+    said: [{ code: "CALL", quantity: 1, quote: "Callout" }, { code: "EDG", quantity: 1, quote: "replaced door sensor strip" }, { code: "LAB", quantity: 2, quote: "2 hrs" }],
+  },
+];
+
+/** Stands in for an AI model. A real one implements the same method, and its answers go through the same checks. */
+export const savedReader: NoteReader = {
+  async read(note, trick) {
+    const said = structuredClone(notes.find((n) => n.note === note)?.said);
+    if (!said) throw new Error("No saved answer for this note");
+    if (trick === "invent") said.push({ code: "HYD", quantity: 1, quote: "Replaced hydraulic pump" });
+    if (trick === "quantity") said.at(-1)!.quantity *= 2;
+    if (trick === "twice") said.push({ ...said[0]! });
+    return said;
+  },
+};
+
 /** The same numbers every time, laid out relative to today so the demo never goes stale. */
 function build(today: string) {
   let seed = 41;
@@ -28,7 +67,7 @@ function build(today: string) {
 
   const crm: Raw[] = names.map((name, i) => ({
     company_id: id(i), company_name: name,
-    renewal: { on: addDays(today, i === 2 ? 19 : i === 11 ? 33 : 60 + between(0, 280)), amount_cents: between(24, 190) * 10_000 }, modified: Date.parse(at(-between(5, 60))),
+    renewal: { on: addDays(today, i === 2 ? 19 : i === 11 ? 33 : 60 + between(0, 280)), amount_cents: between(24, 190) * 10_000 }, plan: i === 9 ? "CALLOUT_COVER" : "BASIC", modified: Date.parse(at(-between(5, 60))),
   }));
 
   const jobs: Raw[] = [];
@@ -70,7 +109,8 @@ function build(today: string) {
     }
   }
   // Finished, and nobody raised the invoice.
-  for (const [customer, type, offset, price] of [[5, "RP", -26, 3840], [14, "RP", -17, 2160], [9, "BD", -12, 640], [20, "RP", -9, 1975], [7, "PM", -6, 380], [17, "BD", -4, 520]] as const) job(customer, type, offset, { price });
+  const open = [[5, "RP", -26, 3840], [14, "RP", -17, 2160], [9, "BD", -12, 640], [20, "RP", -9, 1975], [7, "PM", -6, 380], [17, "BD", -4, 520]] as const;
+  open.forEach(([customer, type, offset, price], i) => job(customer, type, offset, { price, remarks: notes[i]!.note }));
   // Still fresh, so not a problem yet.
   job(3, "PM", -1);
   job(12, "PM", 0);
@@ -95,12 +135,14 @@ function build(today: string) {
   return { crm, jobs, invoicing, support };
 }
 
-export type SampleTools = Tools & { offline: Set<Source>; older(source: Source): unknown[]; all(source: Source): unknown[] };
+export type SampleTools = Tools & { offline: Set<Source>; silent: { next: boolean }; older(source: Source): unknown[]; all(source: Source): unknown[] };
 
 export function sampleTools(today: string): SampleTools {
   const data = build(today);
   const offline = new Set<Source>();
   const drafts = new Map<string, string>();
+  /** When set, the next draft is saved but the reply never arrives. */
+  const silent = { next: false };
   const reach = (source: Source) => {
     if (offline.has(source)) throw new ToolOffline("The tool did not answer");
   };
@@ -120,11 +162,15 @@ export function sampleTools(today: string): SampleTools {
       const id = `INV-${9400 + drafts.size}`;
       drafts.set(requestId, id);
       data.invoicing.push({ number: id, customer: customerId, job_reference: jobId, status: "draft", issued: today, due: addDays(today, 30), total: amount, updated_at: new Date().toISOString() });
+      if (silent.next) {
+        silent.next = false;
+        throw new ToolOffline("The draft was saved, but the reply never arrived");
+      }
       return { id };
     },
   };
   return {
-    crm: tool("crm"), jobs: tool("jobs"), support: tool("support"), invoicing, offline,
+    crm: tool("crm"), jobs: tool("jobs"), support: tool("support"), invoicing, offline, silent,
     all: (source) => data[source],
     /** The first record as it looked before its last edit, the way a delayed webhook would deliver it. */
     older(source) {

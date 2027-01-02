@@ -6,19 +6,19 @@ const date = z.iso.date();
 const time = z.iso.datetime();
 
 const crm = z
-  .object({ company_id: z.string(), company_name: z.string().min(1), renewal: z.object({ on: date.nullable(), amount_cents: z.int() }), modified: z.int() })
-  .transform((r) => ({ id: r.company_id, name: r.company_name, renewsOn: r.renewal.on, contractValue: r.renewal.amount_cents, updatedAt: new Date(r.modified).toISOString() }));
+  .object({ company_id: z.string(), company_name: z.string().min(1), renewal: z.object({ on: date.nullable(), amount_cents: z.int() }), plan: z.enum(["BASIC", "CALLOUT_COVER"]), modified: z.int() })
+  .transform((r) => ({ id: r.company_id, name: r.company_name, renewsOn: r.renewal.on, contractValue: r.renewal.amount_cents, plan: r.plan === "CALLOUT_COVER" ? ("callouts" as const) : ("none" as const), updatedAt: new Date(r.modified).toISOString() }));
 
 const kinds = { PM: "service", BD: "breakdown", RP: "repair" } as const;
 const jobs = z
   .object({
     ref: z.string(), account: z.string().min(1, "no customer"), desk_ref: z.string().optional(), type: z.enum(["PM", "BD", "RP"]), state: z.enum(["PLANNED", "DONE"]),
-    visit_day: date, done_day: date.optional(), tech: z.string().optional(), price: z.number(), last_edit: time,
+    visit_day: date, done_day: date.optional(), tech: z.string().optional(), price: z.number(), remarks: z.string().max(4000).optional(), last_edit: time,
   })
   .refine((r) => r.state !== "DONE" || r.done_day, "finished, but has no finish date")
   .transform((r) => ({
     id: r.ref, customerId: r.account, ticketId: r.desk_ref ?? null, kind: kinds[r.type], status: r.state === "DONE" ? ("finished" as const) : ("booked" as const),
-    bookedFor: r.visit_day, finishedOn: r.done_day ?? null, engineer: r.tech ?? null, value: Math.round(r.price * 100), updatedAt: r.last_edit,
+    bookedFor: r.visit_day, finishedOn: r.done_day ?? null, engineer: r.tech ?? null, value: Math.round(r.price * 100), note: r.remarks ?? null, updatedAt: r.last_edit,
   }));
 
 const invoicing = z
