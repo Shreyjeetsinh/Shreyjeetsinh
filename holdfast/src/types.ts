@@ -29,7 +29,8 @@ export type Tool = {
   recovery: 'retry' | 'lookup' | 'ask';
   /** Throws if the arguments are wrong. The message goes back to the model. */
   check(args: Args): void;
-  call(args: Args, ctx: { key: string; tenant: string; signal: AbortSignal }): Promise<Json>;
+  /** `worker` is for the service's own logs, so a stray call can be traced. */
+  call(args: Args, ctx: { key: string; tenant: string; worker?: string; signal: AbortSignal }): Promise<Json>;
   find?(key: string, ctx: { tenant: string; signal: AbortSignal }): Promise<Json | undefined>;
 };
 

@@ -29,7 +29,7 @@ export function refundTools(base: string): Tool[] {
     { // The mail service doesn't, but it can be searched by our reference.
       name: 'send_email', description: 'Email the customer on an order.', recovery: 'lookup', parameters: schema({ order: 'string', text: 'string' }),
       check: a => { str(a, 'order'); str(a, 'text'); },
-      call: (a, c) => http(base, '/emails', { method: 'POST', body: JSON.stringify({ ...a, reference: c.key }), signal: c.signal }),
+      call: (a, c) => http(base, '/emails', { method: 'POST', body: JSON.stringify({ ...a, reference: c.key }), signal: c.signal, headers: { 'x-sent-by': c.worker ?? '' } }),
       find: async (key, c) => (await http(base, `/emails?reference=${encodeURIComponent(key)}`, { signal: c.signal }) as Json[])[0],
     },
   ];

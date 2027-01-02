@@ -1,0 +1,27 @@
+name: Groundwork
+on:
+  push:
+    paths: ["groundwork/**", ".github/workflows/groundwork.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: "groundwork-${{ github.ref }}", cancel-in-progress: true }
+defaults: { run: { working-directory: groundwork } }
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: groundwork/requirements.txt }
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/groundwork, key: "groundwork-${{ hashFiles('groundwork/groundwork/data.py', 'groundwork/groundwork/search.py') }}" }
+      - run: pip install -r requirements.txt
+      - run: ruff check .
+      - run: pytest -q --cov=groundwork --cov-report=term
+      - name: Score on SciFact and fail if it got worse
+        run: |
+          set -o pipefail
+          python -m groundwork.evaluate --check results.json | tee /tmp/now.json
+          { echo '### SciFact'; echo '```json'; cat /tmp/now.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

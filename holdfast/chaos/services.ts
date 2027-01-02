@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
  * It writes down every refund and email it really made, which is what the crash tests are judged by.
  */
 export function services(o: { failBefore: number; failAfter: number; maxDelayMs: number }) {
-  const refunds: { id: string; order: string; cents: number }[] = [], emails: { id: string; order: string; text: string; reference?: string }[] = [];
+  const refunds: { id: string; order: string; cents: number }[] = [], emails: { id: string; order: string; text: string; reference?: string; by?: string; at: number }[] = [];
   const byKey = new Map<string, (typeof refunds)[number]>();
   const stats = { calls: 0, refused: 0, silent: 0, replayed: 0 };
   const server = createServer(async (req, res) => {
@@ -27,7 +27,7 @@ export function services(o: { failBefore: number; failAfter: number; maxDelayMs:
       return answer(r);
     }
     if (url.pathname === '/emails' && req.method === 'GET') return answer(emails.filter(e => e.reference === url.searchParams.get('reference')));
-    if (url.pathname === '/emails') { const e = { id: `em_${emails.length + 1}`, ...JSON.parse(text) }; emails.push(e); return answer(e); }
+    if (url.pathname === '/emails') { const e = { id: `em_${emails.length + 1}`, ...JSON.parse(text), by: req.headers['x-sent-by'] as string, at: Date.now() }; emails.push(e); return answer(e); }
     reply(404, {});
   });
   return { server, refunds, emails, stats };

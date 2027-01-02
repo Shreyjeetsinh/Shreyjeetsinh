@@ -110,7 +110,7 @@ async function send(c: Ctx, tool: Tool, s: Step) {
   if (!c.stillMine()) throw new LostLease();
   let result: Json;
   try {
-    result = await tool.call(s.request, { key: keyFor(c.run, s.seq), tenant: c.run.tenant, signal: withTimeout(c) });
+    result = await tool.call(s.request, { key: keyFor(c.run, s.seq), tenant: c.run.tenant, worker: c.worker, signal: withTimeout(c) });
   } catch (e) {
     if (e instanceof Refused) return record(c, s, { error: e.message });
     return later(c, s);
