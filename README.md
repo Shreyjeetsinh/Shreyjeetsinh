@@ -24,6 +24,7 @@ Agents that move money fail in an ugly way: the machine dies after the refund an
 
 - **10,000 of 10,000** runs finished while 540 workers were killed and the database crashed 5 times
 - **0** double refunds, and **0** refunds after a person said no
+- **2** emails sent twice, which is [a limit I explain](https://github.com/Shreyjeetsinh/Shreyjeetsinh/tree/main/holdfast#limits)
 - **400 of 400** finished on Kubernetes with 12 pods deleted during the run
 - **99%** of lines covered by tests, and **1.9 ms** to save a step
 
