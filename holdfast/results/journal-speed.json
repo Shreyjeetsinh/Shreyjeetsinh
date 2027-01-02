@@ -1,0 +1,20 @@
+[
+ {
+  "concurrency": 1,
+  "runs": 500,
+  "runsPerSecond": 86,
+  "writesPerSecond": 951,
+  "writeP50ms": 0.82,
+  "writeP95ms": 1.25,
+  "writeP99ms": 1.78
+ },
+ {
+  "concurrency": 16,
+  "runs": 5000,
+  "runsPerSecond": 534,
+  "writesPerSecond": 5876,
+  "writeP50ms": 1.88,
+  "writeP95ms": 3.85,
+  "writeP99ms": 6.86
+ }
+]

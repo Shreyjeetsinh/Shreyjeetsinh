@@ -1,8 +1,10 @@
 # Groundwork
 
+[![Groundwork](https://github.com/Shreyjeetsinh/Shreyjeetsinh/actions/workflows/groundwork.yml/badge.svg?branch=main)](https://github.com/Shreyjeetsinh/Shreyjeetsinh/actions/workflows/groundwork.yml)
+
 Document search with a score on it. It finds the right paper for a claim out of 5,183, then the sentence that proves it, and every change is marked against answers written by experts.
 
-Most "chat with your documents" demos never say how often the search is right. This one is measured on [SciFact](https://github.com/allenai/scifact), a public benchmark of scientific claims, so the numbers can be compared with published ones.
+Most "chat with your documents" demos never say how often the search is right. This one is measured on [SciFact](https://github.com/allenai/scifact), a public benchmark of scientific claims, so the numbers can be compared with published ones. Python, ONNX Runtime and NumPy. Built with Claude Code.
 
 ## Results
 
@@ -16,7 +18,7 @@ Most "chat with your documents" demos never say how often the search is right. T
 
 - The blend beats keywords by 0.051, with a 95% range of 0.034 to 0.069, so the gain isn't luck.
 - Given the right paper, a sentence the experts marked as evidence is in the top 3 for 83.3% of 209 pairs.
-- It runs on an ordinary CPU with no paid API.
+- A search takes 24 ms at the median on a 4-core CPU, with no paid API.
 
 The full output is in [`results.json`](results.json).
 

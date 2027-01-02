@@ -48,7 +48,7 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5432/ops_test npm test
 
 The same tests run against both stores, and one checks that they give identical answers. Without `TEST_DATABASE_URL`, only the in-memory ones run.
 
-`npm run bench` times the worklist query on 200,000 jobs. On a small cloud machine it took 86 ms, and 1,013 ms without the index on breakdowns. Run it on a throwaway database.
+`npm run bench` times the worklist query on 200,000 jobs. On a 4-core cloud machine it took 109 ms, and 1,370 ms without the index on breakdowns. Run it on a throwaway database.
 
 `tests/review.test.ts` names the requirement each test proves (FR-1 to FR-16).
 

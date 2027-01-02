@@ -55,6 +55,15 @@ jobs:
       - run: docker build -t holdfast:ci .
       - name: Scan the image
         run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock ghcr.io/aquasecurity/trivy:latest image --quiet --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 holdfast:ci
+      - name: Start the demo with Docker Compose and run one refund
+        run: |
+          docker compose up -d --build
+          for i in $(seq 60); do curl -fs localhost:8080/readyz && break; sleep 1; done
+          key='authorization: Bearer demo-key-not-a-secret'
+          id=$(curl -fsS -H "$key" -d '{"agent":"refunds","input":{"order":"A3"}}' localhost:8080/runs | jq -r .id)
+          for i in $(seq 60); do s=$(curl -fsS -H "$key" localhost:8080/runs/$id | jq -r .run.status); [ "$s" = done ] && break; sleep 1; done
+          docker compose down -v
+          [ "$s" = done ]
       - name: Start a cluster and deploy
         run: |
           kind create cluster --wait 120s
