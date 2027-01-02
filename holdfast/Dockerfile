@@ -4,7 +4,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts
 
 # Distroless: no shell and no package manager in what runs
-FROM gcr.io/distroless/nodejs24-debian12:nonroot
+FROM gcr.io/distroless/nodejs24-debian13:nonroot
 ENV NODE_ENV=production NODE_EXTRA_CA_CERTS=/app/rds.pem
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules

@@ -123,6 +123,8 @@ resource "aws_vpc_security_group_ingress_rule" "db" {
   to_port                      = 5432
   ip_protocol                  = "tcp"
 }
+# Tools call services whose addresses we do not control, so HTTPS out stays open. Nothing else does.
+#trivy:ignore:AWS-0104
 resource "aws_vpc_security_group_egress_rule" "tasks" {
   for_each = {
     for p in setproduct(["api", "worker"], [443, 5432]) : "${p[0]}-${p[1]}" => { part = p[0], port = p[1] }

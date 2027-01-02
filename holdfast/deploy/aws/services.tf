@@ -156,6 +156,8 @@ resource "aws_appautoscaling_policy" "worker" {
 }
 
 # --- load balancer -------------------------------------------------------------
+# Public on purpose: this is the API that customers call, and every route but the health checks needs a key.
+#trivy:ignore:AWS-0053
 resource "aws_lb" "this" {
   name                       = var.name
   load_balancer_type         = "application"
