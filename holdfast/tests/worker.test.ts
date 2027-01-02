@@ -30,11 +30,16 @@ test('three workers share the queue and each order is refunded once', async () =
 });
 
 test('stopping lets current runs finish and takes no new ones', async () => {
-  await add('A9001'); const w = new Worker(store, { name: 'w', agents, concurrency: 1, leaseMs: 5000, pollMs: 5, limits }).start();
+  const calm = services({ failBefore: 0, failAfter: 0, maxDelayMs: 5 }); // no random failures, so the run can't go back to the queue
+  await new Promise<void>(ok => calm.server.listen(0, '127.0.0.1', ok));
+  const steady = [refundAgent(`http://127.0.0.1:${(calm.server.address() as AddressInfo).port}`, scriptedModel(1, 1))];
+  const { id } = await add('A9001'); const w = new Worker(store, { name: 'w', agents: steady, concurrency: 1, leaseMs: 5000, pollMs: 5, limits }).start();
   await until(async () => w.stats.claimed > 0);
   await w.stop(); await add('A9009'); await pause(50);
   assert.equal(w.active.size, 0);
-  assert.equal((await store.health()).ready + (await store.health()).running, 1 + (w.stats.sleeping ? 1 : 0));
+  assert.equal((await store.get('t', id))!.run.status, 'done');
+  const h = await store.health(); assert.equal(h.ready + h.running, 1, 'only the run added after stopping is left');
+  calm.server.closeAllConnections(); calm.server.close();
 });
 
 test('an unknown agent fails, and no call may outlive the lease', async () => {

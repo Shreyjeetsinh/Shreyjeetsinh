@@ -10,7 +10,7 @@
     "worker": "node src/main.ts worker",
     "typecheck": "tsc",
     "test": "node --test --test-concurrency=1 tests/*.test.ts",
-    "coverage": "node --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include='src/**' tests/*.test.ts",
+    "coverage": "node --test --test-concurrency=1 --experimental-test-coverage --test-coverage-lines=95 --test-coverage-include='src/**' tests/*.test.ts",
     "chaos": "node chaos/run.ts",
     "bench": "node chaos/bench.ts"
   },
