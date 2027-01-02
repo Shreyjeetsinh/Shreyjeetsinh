@@ -6,7 +6,7 @@ export interface Tool {
 }
 export interface InvoicingTool extends Tool {
   /** Sending the same requestId again returns the first draft instead of making another. */
-  createDraft(draft: { customerId: string; jobId: string; amount: number; requestId: string }): Promise<{ id: string }>;
+  createDraft(draft: { customerId: string; jobId: string; amount: number; lines: { name: string; quantity: number; amount: number }[]; requestId: string }): Promise<{ id: string }>;
 }
 export type Tools = Record<Exclude<Source, "invoicing">, Tool> & { invoicing: InvoicingTool };
 

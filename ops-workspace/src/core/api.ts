@@ -1,19 +1,15 @@
 import { z } from "zod";
+import { changeReview, edit, reviewList } from "./review-api.ts";
+import { priceList, type NoteReader } from "./review.ts";
 import type { SampleTools } from "./sample.ts";
 import { users } from "./sample.ts";
 import { save, syncTool } from "./sync.ts";
-import { ToolOffline } from "./tools.ts";
+import { Refused } from "./refused.ts";
 import { sources, type Item, type Store, type Trace, type TraceSet, type User } from "./types.ts";
 
 export type Reply = { status: number; body: unknown };
 export type Call = { method: string; path: string; query?: Record<string, string | undefined>; body?: unknown };
-export type Context = { store: Store; tools: SampleTools; user: User; today: string; backoff?: number };
-
-class Refused extends Error {
-  constructor(readonly status: number, message: string) {
-    super(message);
-  }
-}
+export type Context = { store: Store; tools: SampleTools; reader: NoteReader; user: User; today: string; backoff?: number };
 
 const change = z.discriminatedUnion("action", [
   z.object({ action: z.literal("assign"), owner: z.enum(users.map((u) => u.id)).nullable() }),
@@ -78,21 +74,8 @@ async function route({ method, path, query = {}, body }: Call, context: Context)
     return find(context, id);
   }
 
-  if (is("POST", "worklist", "invoice") && id) {
-    if (!user.money) throw new Refused(403, "Your role can't create invoices.");
-    const item = await find(context, id);
-    if (item.rule !== "unbilled") throw new Refused(409, "Only finished jobs can be invoiced from here.");
-    const job = (await store.job(item.left.id))!;
-    try {
-      const draft = await tools.invoicing.createDraft({ customerId: job.customerId, jobId: job.id, amount: job.value, requestId: item.key });
-      await store.setState(item.key, {}, { at: now(), who: user.name, what: `created draft ${draft.id}` });
-      await syncTool(store, tools, "invoicing", { backoff: context.backoff });
-      return { invoice: draft.id };
-    } catch (e) {
-      if (e instanceof ToolOffline) throw new Refused(503, "Invoicing isn't answering, so no draft was created. Try again once it's back.");
-      throw e;
-    }
-  }
+  if (is("GET", "review") && !id) return { jobs: await reviewList(context), prices: priceList.map((p) => ({ ...p, price: user.money ? p.price : null })), lastGood: await store.lastGood(), offline: await store.failing() };
+  if (is("POST", "review") && id) return changeReview(context, id, edit.parse(body));
 
   if (is("GET", "performance") && !id) {
     const result = await store.performance(today);

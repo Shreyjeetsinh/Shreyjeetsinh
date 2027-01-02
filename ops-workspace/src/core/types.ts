@@ -1,13 +1,15 @@
+import type { Review } from "./review.ts";
+
 export const sources = ["crm", "jobs", "invoicing", "support"] as const;
 export type Source = (typeof sources)[number];
 export const sourceName: Record<Source, string> = { crm: "CRM", jobs: "Field jobs", invoicing: "Invoicing", support: "Support desk" };
 
 /** Dates are YYYY-MM-DD, times are ISO strings, money is in cents. */
 type Synced = { id: string; updatedAt: string };
-export type Customer = Synced & { name: string; renewsOn: string | null; contractValue: number };
+export type Customer = Synced & { name: string; renewsOn: string | null; contractValue: number; plan: "none" | "callouts" };
 export type Job = Synced & {
   customerId: string; ticketId: string | null; kind: "service" | "breakdown" | "repair"; status: "booked" | "finished";
-  bookedFor: string; finishedOn: string | null; engineer: string | null; value: number;
+  bookedFor: string; finishedOn: string | null; engineer: string | null; value: number; note: string | null;
 };
 export type Invoice = Synced & { customerId: string; jobId: string | null; status: "draft" | "sent" | "paid"; issuedOn: string; dueOn: string; amount: number };
 export type Ticket = Synced & { customerId: string; subject: string; priority: "urgent" | "normal"; status: "open" | "closed"; openedOn: string; visitPromised: string | null };
@@ -53,6 +55,10 @@ export interface Store {
   performance(today: string): Promise<Performance>;
   trace(set: TraceSet, today: string): Promise<Trace[]>;
   job(id: string): Promise<Job | null>;
+  customer(id: string): Promise<Customer | null>;
+  reviews(): Promise<Review[]>;
+  /** Saves only if nobody saved since `review.version` was read. Returns false otherwise. */
+  saveReview(review: Review, activity: Omit<Activity, "key"> | null): Promise<boolean>;
   states(): Promise<Map<string, ItemState>>;
   setState(key: string, state: Partial<ItemState>, activity: Omit<Activity, "key">): Promise<void>;
   activity(): Promise<Activity[]>;

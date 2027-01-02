@@ -3,6 +3,7 @@ import { rules, sourceName, type Item, type Rule, type Source } from "../core/ty
 import { useLoad, type ViewProps } from "./app.tsx";
 import { api } from "./client.ts";
 import { count, day, money, stamp } from "./format.ts";
+import { openJob } from "./review.tsx";
 import { Stale } from "./stale.tsx";
 
 type Side = { source: Source; id?: string; text: string };
@@ -105,7 +106,7 @@ export function Worklist({ me, users, say }: ViewProps) {
                       </select>
                     </label>
                     {rule === "unbilled" && me.money && !item.done && (
-                      <button className="main" disabled={!!busy} onClick={() => void act(item, "/invoice", undefined, (r) => `Draft ${r.invoice} created in Invoicing. This job is off the list.`)}>Create draft invoice</button>
+                      <a className="button" href="#review" onClick={() => openJob(item.left.id)}>Review the invoice</a>
                     )}
                     <Handle item={item} busy={!!busy} act={act} />
                     {item.history.length > 0 && (
